@@ -24,20 +24,32 @@ class MyCustomEnv(gym.Env):
         self.renderer = Renderer(self.game)
         self.action_space = spaces.MultiDiscrete([self.game.size, self.game.size])
         self.observation_space = spaces.Box(
-            low=0,
-            high=max(8, self.game.num_mines),
-            shape=(3, self.game.size, self.game.size),
+            low=-1,
+            high=8,
+            shape=(self.game.size, self.game.size),
             dtype=np.int32,
         )
         self.surface = None
         self._step_count = 0
 
-    def _make_initial_state(self):
+    def _make_state(self):
         numbers = np.array(self.game.numbers.tolist(), dtype=np.int32)
-        flags = np.array(self.game.flags.tolist(), dtype=np.int32)
-        uncovered_cells = 1 - np.array(self.game.covered_cells.tolist(), dtype=np.int32)
+        covered = np.array(self.game.covered_cells.tolist(), dtype=bool)
 
-        return np.stack([numbers, flags, uncovered_cells], axis=0)
+        state = numbers.copy()
+        state[covered] = -1
+        return state
+
+    def _compute_reward(self, action):
+        reward = 0.0
+        x, y = action
+        x = int(x)
+        y = int(y)
+        if not self.game.cells[y][x] and self.game.covered_cells[y][x]:
+            reward += 1.0
+        elif self.game.cells[y][x]:
+            reward -= 10.0
+        return reward
     
     def reset(self, seed=None):
 
@@ -46,8 +58,8 @@ class MyCustomEnv(gym.Env):
         self.game = Game()
         self.renderer.game = self.game
         self._step_count = 0
-        observation = self._make_initial_state()
-        info = {}
+        observation = self._make_state()
+        info = {"action_mask":np.array(self.game.covered_cells.tolist(), dtype=bool).reshape(-1)}
 
         return observation, info
 
@@ -63,11 +75,11 @@ class MyCustomEnv(gym.Env):
 
         terminated = self.game.game_over
 
-        reward = 0
+        reward = self._compute_reward(action)
         truncated = self.max_steps is not None and self._step_count >= self.max_steps
 
-        observation = self._make_initial_state()
-        info = {}
+        observation = self._make_state()
+        info = {"action_mask":np.array(self.game.covered_cells.tolist(), dtype=bool).reshape(-1)}
 
         return observation, reward, terminated, truncated, info
 
