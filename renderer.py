@@ -65,7 +65,8 @@ class Renderer:
                         pygame.draw.line(screen, (255,255,255), (cell_pos_x, cell_pos_y), (cell_pos_x + self.dim_cell, cell_pos_y + self.dim_cell), self.thickness) 
                         pygame.draw.line(screen, (255,255,255), (cell_pos_x + self.dim_cell, cell_pos_y), (cell_pos_x, cell_pos_y + self.dim_cell), self.thickness) 
             
-            pygame.display.flip()
+            if pygame.display.get_surface() is screen:
+                pygame.display.flip()
             return
 
 
@@ -92,7 +93,8 @@ class Renderer:
                         text_surface, _ = self.font.render(str(self.game.numbers[y][x].item()), (0, 0, 0))
                         screen.blit(text_surface, (cell_pos_x + self.dim_cell //2 - self.font_size //2, cell_pos_y + self.dim_cell // 2 - self.font_size // 2))
 
-        pygame.display.flip()
+        if pygame.display.get_surface() is screen:
+            pygame.display.flip()
 
     def from_mouse_to_grid(self, mouse_x: int, mouse_y: int):
         return mouse_x // self.dim_cell, (mouse_y - self.menu_offset_y) // self.dim_cell
