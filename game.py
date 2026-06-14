@@ -2,7 +2,7 @@ import torch
 
 class Game:
 
-    def __init__(self, size = 20, num_mines = 25) -> None:
+    def __init__(self, size = 7, num_mines = 5) -> None:
 
         self.size = size
         self.num_mines = num_mines
